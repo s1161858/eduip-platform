@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduIP 星級教師平台框架</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb', 700: '#1d4ed8' },
+                        brand: { light: '#818cf8', DEFAULT: '#6366f1', dark: '#4f46e5' }
+                    },
+                    boxShadow: { 'soft': '0 4px 20px -2px rgba(0,0,0,0.05)', 'card': '0 10px 30px -5px rgba(0,0,0,0.08)' }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@300;400;500;700&display=swap');
+        body { font-family: 'Noto Sans HK', sans-serif; background-color: #f4f7fb; }
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* 切换开关样式 */
+        .toggle-checkbox:checked { right: 0; border-color: #68D391; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #68D391; }
+        .toggle-checkbox { right: 0; z-index: 1; border-color: #e2e8f0; transition: all 0.3s; }
+        .toggle-label { width: 3rem; height: 1.5rem; background-color: #cbd5e1; border-radius: 9999px; transition: all 0.3s; cursor: pointer; }
+        .toggle-checkbox:checked { transform: translateX(100%); }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex overflow-hidden">
+
+    <!-- ========== 侧边栏 (Sidebar) ========== -->
+    <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between hidden md:flex z-20 shadow-soft">
+        <div>
+            <!-- Logo -->
+            <div class="h-20 flex items-center px-8 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-500 to-brand-DEFAULT flex items-center justify-center text-white font-bold shadow-md">
+                        IP
+                    </div>
+                    <span class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-slate-800 to-slate-600">EduIP 平台</span>
+                </div>
+            </div>
+
+            <!-- 导航菜单 -->
+            <nav class="p-4 space-y-2 mt-4" id="nav-menu">
+                <!-- 导航项由 JS 根据角色动态渲染 -->
+            </nav>
+        </div>
+
+        <!-- 底部 VIP 提示 -->
+        <div class="p-4 m-4 rounded-2xl bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 teacher-only">
+            <div class="flex items-center gap-3 mb-2">
+                <i class="fa-solid fa-gem text-brand-DEFAULT"></i>
+                <span class="font-bold text-slate-800 text-sm">PRO 權益中心</span>
+            </div>
+            <p class="text-xs text-slate-500 mb-3 leading-relaxed">發佈優質內容獲取積分，兌換無限次 AI 備課體驗。</p>
+            <button onclick="switchTab('tab-vip')" class="w-full py-2 bg-white text-brand-DEFAULT text-xs font-bold rounded-xl shadow-sm hover:shadow transition-all border border-indigo-50">
+                去兌換 Token
+            </button>
+        </div>
+    </aside>
+
+    <!-- ========== 主内容区 (Main Content) ========== -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden relative">
+        
+        <!-- 顶部导航条 -->
+        <header class="h-20 bg-white/80 backdrop-blur-md border-b border-slate-200 flex items-center justify-between px-6 lg:px-10 z-10 sticky top-0">
+            <div class="flex items-center gap-4">
+                <button class="md:hidden text-slate-500 hover:text-primary-600"><i class="fa-solid fa-bars text-xl"></i></button>
+                <h2 id="header-title" class="text-xl font-bold text-slate-800">數據大堂</h2>
+            </div>
+            
+            <div class="flex items-center gap-6">
+                <!-- 积分显示 (仅教师可见) -->
+                <div class="teacher-only hidden md:flex items-center gap-2 px-4 py-1.5 bg-amber-50 rounded-full border border-amber-200 shadow-inner">
+                    <i class="fa-solid fa-coins text-amber-500"></i>
+                    <span class="text-sm font-bold text-amber-700">可用積分: <span id="points-display">12,450</span></span>
+                </div>
+
+                <!-- 角色切换器 (核心功能展示用) -->
+                <div class="flex items-center gap-2 border-l pl-6 border-slate-200">
+                    <span class="text-sm text-slate-500 font-medium hidden sm:block">當前視角:</span>
+                    <select id="role-selector" onchange="switchRole(this.value)" class="bg-slate-50 border border-slate-200 text-sm rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 block py-2 px-3 outline-none cursor-pointer text-slate-700 font-bold shadow-sm transition-all">
+                        <option value="teacher" selected>👨‍🏫 教師 (Teacher)</option>
+                        <option value="principal">🏢 校長 (Principal)</option>
+                        <option value="parent">👨‍👩‍👦 家長 (Parent)</option>
+                    </select>
+                </div>
+
+                <!-- 用户头像 -->
+                <div class="w-10 h-10 rounded-full bg-slate-200 overflow-hidden border-2 border-white shadow-sm shrink-0">
+                    <img id="user-avatar" src="https://api.dicebear.com/7.x/notionists/svg?seed=Felix&backgroundColor=e2e8f0" alt="avatar" class="w-full h-full object-cover">
+                </div>
+            </div>
+        </header>
+
+        <!-- 内容滚动区 -->
+        <div class="flex-1 overflow-y-auto p-6 lg:p-10 scroll-smooth pb-32" id="main-scroll-area">
+            
+            <!-- 1. 视图：数据大堂 (Dashboard) -->
+            <div id="tab-dashboard" class="view-section space-y-8 fade-in">
+                <!-- 欢迎语 -->
+                <div class="flex justify-between items-end">
+                    <div>
+                        <h3 class="text-2xl font-bold text-slate-800 mb-1" id="dash-greeting">早晨，陳Sir！</h3>
+                        <p class="text-slate-500" id="dash-subtitle">這裡是您的個人教育 IP 影響力數據總覽。</p>
+                    </div>
+                    <button class="teacher-only px-5 py-2.5 bg-primary-600 text-white rounded-xl font-medium hover:bg-primary-700 transition-colors shadow-md shadow-primary-200 flex items-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> 上傳新課件
+                    </button>
+                </div>
+
+                <!-- 数据看板 (4卡片) -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 teacher-only">
+                    <!-- Card 1 -->
+                    <div class="bg-white rounded-3xl p-6 shadow-card border border-slate-100 flex flex-col justify-between hover:-translate-y-1 transition-transform">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600"><i class="fa-solid fa-eye text-xl"></i></div>
+                            <span class="px-2.5 py-1 bg-green-50 text-green-600 text-xs font-bold rounded-lg">+12.5%</span>
+                        </div>
+                        <div>
+                            <p class="text-slate-500 text-sm font-medium mb-1">課程總曝光量</p>
+                            <h4 class="text-3xl font-bold text-slate-800">84,592</h4>
+                        </div>
+                    </div>
+                    <!-- Card 2 -->
+                    <div class="bg-white rounded-3xl p-6 shadow-card border border-slate-100 flex flex-col justify-between hover:-translate-y-1 transition-transform">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600"><i class="fa-solid fa-circle-play text-xl"></i></div>
+                            <span class="px-2.5 py-1 bg-green-50 text-green-600 text-xs font-bold rounded-lg">+5.2%</span>
+                        </div>
+                        <div>
+                            <p class="text-slate-500 text-sm font-medium mb-1">平均完播率 (Completion)</p>
+                            <h4 class="text-3xl font-bold text-slate-800">68.4%</h4>
+                        </div>
+                    </div>
+                    <!-- Card 3 -->
+                    <div class="bg-white rounded-3xl p-6 shadow-card border border-slate-100 flex flex-col justify-between hover:-translate-y-1 transition-transform">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-500"><i class="fa-solid fa-heart text-xl"></i></div>
+                            <span class="px-2.5 py-1 bg-green-50 text-green-600 text-xs font-bold rounded-lg">+1.8%</span>
+                        </div>
+                        <div>
+                            <p class="text-slate-500 text-sm font-medium mb-1">家長/學生好評率</p>
+                            <h4 class="text-3xl font-bold text-slate-800">96.2%</h4>
+                        </div>
+                    </div>
+                    <!-- Card 4 (Points) -->
+                    <div class="bg-gradient-to-br from-amber-400 to-orange-500 rounded-3xl p-6 shadow-card shadow-orange-200 text-white flex flex-col justify-between hover:-translate-y-1 transition-transform">
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-white"><i class="fa-solid fa-coins text-xl"></i></div>
+                            <button onclick="switchTab('tab-vip')" class="px-3 py-1 bg-white/20 hover:bg-white/30 transition-colors text-white text-xs font-bold rounded-lg backdrop-blur-sm">去兌換 <i class="fa-solid fa-arrow-right ml-1"></i></button>
+                        </div>
+                        <div>
+                            <p class="text-white/80 text-sm font-medium mb-1">累計獲得積分 (IP 收益)</p>
+                            <h4 class="text-3xl font-bold">12,450</h4>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 校长/家长视角的 Placeholder 欢迎区 -->
+                <div class="non-teacher-only hidden bg-white rounded-3xl p-8 shadow-card border border-slate-100 items-center justify-between">
+                    <div>
+                        <h4 class="text-xl font-bold text-slate-800 mb-2">探索優質教育資源</h4>
+                        <p class="text-slate-500">查看學校老師公開的優質課程、教學影片與公開課件。</p>
+                    </div>
+                    <div class="w-24 h-24 bg-blue-50 rounded-full flex items-center justify-center text-blue-400">
+                        <i class="fa-solid fa-magnifying-glass text-3xl"></i>
+                    </div>
+                </div>
+
+                <!-- 热门课程列表 (跨角色共用部分) -->
+                <div>
+                    <h4 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-fire text-orange-500"></i> <span id="list-title">近期發佈的 IP 內容</span>
+                    </h4>
+                    <div class="bg-white rounded-3xl shadow-soft border border-slate-100 overflow-hidden">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50/50 text-slate-500 text-sm border-b border-slate-100">
+                                    <th class="p-4 font-medium pl-6">內容標題</th>
+                                    <th class="p-4 font-medium">類型</th>
+                                    <th class="p-4 font-medium teacher-only">權限狀態</th>
+                                    <th class="p-4 font-medium teacher-principal-only">數據表現</th>
+                                    <th class="p-4 font-medium text-right pr-6">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm">
+                                <tr class="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                                    <td class="p-4 pl-6">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-red-100 text-red-500 flex items-center justify-center shrink-0"><i class="fa-solid fa-play"></i></div>
+                                            <div>
+                                                <p class="font-bold text-slate-800">中四物理：牛頓定律生活應用</p>
+                                                <p class="text-xs text-slate-400 mt-0.5">2023-10-25 發佈</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="p-4 text-slate-600">教學影片 (15mins)</td>
+                                    <td class="p-4 teacher-only"><span class="px-2.5 py-1 bg-green-100 text-green-700 rounded-md text-xs font-bold">公開 (家長可見)</span></td>
+                                    <td class="p-4 teacher-principal-only">
+                                        <div class="flex items-center gap-4 text-slate-500">
+                                            <span title="曝光"><i class="fa-regular fa-eye mr-1"></i> 1.2k</span>
+                                            <span title="完播率"><i class="fa-solid fa-chart-pie mr-1"></i> 75%</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-4 text-right pr-6">
+                                        <button class="text-primary-600 hover:text-primary-800 font-medium px-3 py-1.5 rounded-lg hover:bg-primary-50 transition-colors">查看</button>
+                                    </td>
+                                </tr>
+                                <tr class="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
+                                    <td class="p-4 pl-6">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-500 flex items-center justify-center shrink-0"><i class="fa-solid fa-file-pdf"></i></div>
+                                            <div>
+                                                <p class="font-bold text-slate-800 flex items-center gap-2">核心素養教案：可持續發展 <i class="fa-solid fa-lock text-slate-300 text-xs" title="受保護內容"></i></p>
+                                                <p class="text-xs text-slate-400 mt-0.5">2023-10-22 發佈</p>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="p-4 text-slate-600">教案課件 (PDF)</td>
+                                    <td class="p-4 teacher-only"><span class="px-2.5 py-1 bg-slate-100 text-slate-600 rounded-md text-xs font-bold border border-slate-200">僅校長/同行可見</span></td>
+                                    <td class="p-4 teacher-principal-only">
+                                        <div class="flex items-center gap-4 text-slate-500">
+                                            <span title="下載"><i class="fa-solid fa-download mr-1"></i> 45</span>
+                                            <span title="好評"><i class="fa-solid fa-star text-amber-400 mr-1"></i> 4.9</span>
+                                        </div>
+                                    </td>
+                                    <td class="p-4 text-right pr-6">
+                                        <button class="text-primary-600 hover:text-primary-800 font-medium px-3 py-1.5 rounded-lg hover:bg-primary-50 transition-colors parent-hidden">預覽</button>
+                                        <span class="text-slate-400 text-xs parent-only hidden">無權限</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 视图：积分兑换/VIP中心 (Teacher Only) -->
+            <div id="tab-vip" class="view-section hidden space-y-8 fade-in teacher-only">
+                <div class="bg-gradient-to-r from-slate-900 to-indigo-900 rounded-[2rem] p-8 md:p-12 text-white shadow-2xl relative overflow-hidden">
+                    <!-- 装饰元素 -->
+                    <div class="absolute top-0 right-0 w-64 h-64 bg-brand-DEFAULT rounded-full mix-blend-multiply filter blur-3xl opacity-50 animate-pulse"></div>
+                    <div class="absolute bottom-0 right-32 w-48 h-48 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-50"></div>
+                    
+                    <div class="relative z-10 flex flex-col md:flex-row justify-between items-center gap-8">
+                        <div class="max-w-xl">
+                            <span class="px-3 py-1 bg-white/20 backdrop-blur-md rounded-full text-xs font-bold tracking-wider mb-4 inline-block border border-white/30">EduIP 創作者激勵計劃</span>
+                            <h3 class="text-3xl md:text-4xl font-bold mb-4 leading-tight">用您的教學影響力，<br><span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-yellow-400">兌換無窮的 AI 算力。</span></h3>
+                            <p class="text-indigo-100 text-lg leading-relaxed mb-8">將積分兌換為 Gemini Pro Token，解鎖深度思考、影片生成等高階功能，讓備課效率百倍提升。</p>
+                            
+                            <div class="flex gap-4">
+                                <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-4 flex items-center gap-4 w-48">
+                                    <div class="w-12 h-12 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-400 text-xl"><i class="fa-solid fa-coins"></i></div>
+                                    <div>
+                                        <p class="text-xs text-indigo-200 mb-1">您的積分</p>
+                                        <p class="text-xl font-bold">12,450</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center text-indigo-300"><i class="fa-solid fa-arrow-right-arrow-left"></i></div>
+                                <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-4 flex items-center gap-4 w-48">
+                                    <div class="w-12 h-12 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-400 text-xl"><i class="fa-solid fa-microchip"></i></div>
+                                    <div>
+                                        <p class="text-xs text-indigo-200 mb-1">可兌換 Token</p>
+                                        <p class="text-xl font-bold text-blue-300">124.5k</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 兑换操作区 -->
+                        <div class="bg-white/10 backdrop-blur-xl border border-white/20 p-6 rounded-3xl w-full md:w-80 shrink-0">
+                            <h4 class="font-bold mb-4 text-center">快捷兌換</h4>
+                            <div class="space-y-3 mb-6">
+                                <button class="w-full py-3 px-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl flex justify-between items-center transition-colors">
+                                    <span>5,000 積分</span>
+                                    <span class="text-blue-300 font-bold">50k Tokens</span>
+                                </button>
+                                <button class="w-full py-3 px-4 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl flex justify-between items-center transition-colors">
+                                    <span>10,000 積分</span>
+                                    <span class="text-blue-300 font-bold">100k Tokens <span class="text-xs bg-amber-500 text-white px-1.5 py-0.5 rounded ml-1">送 10k</span></span>
+                                </button>
+                            </div>
+                            <button class="w-full py-3 bg-gradient-to-r from-blue-500 to-brand-DEFAULT text-white rounded-xl font-bold shadow-lg hover:shadow-blue-500/30 hover:scale-[1.02] transition-all">
+                                立即兌換
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 已解锁的高级 AI 工具 (连接到之前的 Demo 概念) -->
+                <div>
+                    <div class="flex justify-between items-end mb-4">
+                        <h4 class="text-xl font-bold text-slate-800">高耗能 AI 工具矩陣</h4>
+                        <button onclick="switchTab('tab-customize')" class="text-sm text-primary-600 hover:text-primary-800 font-medium">定制專屬功能 <i class="fa-solid fa-angle-right ml-1"></i></button>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-brand-DEFAULT transition-colors relative overflow-hidden group">
+                            <div class="absolute top-0 right-0 bg-blue-500 text-white text-[10px] font-bold px-2 py-1 rounded-bl-lg">每次 50 Tokens</div>
+                            <div class="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform"><i class="fa-solid fa-brain"></i></div>
+                            <h5 class="font-bold text-slate-800 text-sm">深度思考 (Gemini Pro)</h5>
+                            <p class="text-xs text-slate-500 mt-1">解決複雜的教研與學術難題</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-brand-DEFAULT transition-colors relative overflow-hidden group">
+                            <div class="absolute top-0 right-0 bg-blue-500 text-white text-[10px] font-bold px-2 py-1 rounded-bl-lg">每次 150 Tokens</div>
+                            <div class="w-10 h-10 bg-rose-50 text-rose-500 rounded-xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform"><i class="fa-solid fa-video"></i></div>
+                            <h5 class="font-bold text-slate-800 text-sm">課件轉教學影片</h5>
+                            <p class="text-xs text-slate-500 mt-1">一鍵將教案生成動畫影片</p>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-brand-DEFAULT transition-colors relative overflow-hidden group">
+                            <div class="absolute top-0 right-0 bg-blue-500 text-white text-[10px] font-bold px-2 py-1 rounded-bl-lg">每次 30 Tokens</div>
+                            <div class="w-10 h-10 bg-amber-50 text-amber-500 rounded-xl flex items-center justify-center mb-3 group-hover:scale-110 transition-transform"><i class="fa-solid fa-user-astronaut"></i></div>
+                            <h5 class="font-bold text-slate-800 text-sm">表徵小人生成器</h5>
+                            <p class="text-xs text-slate-500 mt-1">生成課堂教學視覺化素材</p>
+                        </div>
+                        <!-- 进入工作台入口 -->
+                        <div onclick="window.location.href='/workspace'" class="bg-slate-50 p-5 rounded-2xl border border-dashed border-slate-300 flex flex-col items-center justify-center text-center hover:bg-slate-100 transition-colors cursor-pointer">
+                            <div class="w-10 h-10 bg-white shadow-sm text-slate-400 rounded-full flex items-center justify-center mb-2"><i class="fa-solid fa-grid-2-plus"></i></div>
+                            <h5 class="font-bold text-slate-600 text-sm">進入 AI 工作檯</h5>
+                            <p class="text-xs text-slate-400 mt-1">使用所有日常備課功能</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 视图：功能定制问卷 (Feature Customization) -->
+            <div id="tab-customize" class="view-section hidden space-y-6 fade-in teacher-only">
+                <div class="bg-white rounded-[2rem] p-8 shadow-card border border-slate-100 max-w-4xl mx-auto mt-4">
+                    <div class="text-center mb-10">
+                        <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center text-2xl mx-auto mb-4"><i class="fa-solid fa-sliders"></i></div>
+                        <h3 class="text-2xl font-bold text-slate-800 mb-2">定制您的專屬 AI 工作檯</h3>
+                        <p class="text-slate-500">告訴我們您日常最需要處理的工作，我們將為您配置對應的 AI 助理板塊。</p>
+                    </div>
+
+                    <div class="space-y-8">
+                        <!-- 分类 1 -->
+                        <div>
+                            <h4 class="font-bold text-slate-800 mb-4 border-b border-slate-100 pb-2">🧠 深度教研與規劃</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <label class="flex items-start gap-4 p-4 border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer transition-colors has-[:checked]:border-brand-DEFAULT has-[:checked]:bg-indigo-50/50">
+                                    <input type="checkbox" class="mt-1 w-5 h-5 text-brand-DEFAULT rounded border-slate-300 focus:ring-brand-DEFAULT" checked>
+                                    <div>
+                                        <p class="font-bold text-slate-800 text-sm">DeepSeek 深度思考</p>
+                                        <p class="text-xs text-slate-500 mt-1">處理複雜學術問題與長文本分析</p>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-4 p-4 border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer transition-colors has-[:checked]:border-brand-DEFAULT has-[:checked]:bg-indigo-50/50">
+                                    <input type="checkbox" class="mt-1 w-5 h-5 text-brand-DEFAULT rounded border-slate-300 focus:ring-brand-DEFAULT" checked>
+                                    <div>
+                                        <p class="font-bold text-slate-800 text-sm">學期工作計劃 / 教學計劃</p>
+                                        <p class="text-xs text-slate-500 mt-1">自動生成符合 SMART 原則的規劃表</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 分类 2 -->
+                        <div>
+                            <h4 class="font-bold text-slate-800 mb-4 border-b border-slate-100 pb-2">📝 課堂設計與素材</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <label class="flex items-start gap-4 p-4 border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer transition-colors has-[:checked]:border-brand-DEFAULT has-[:checked]:bg-indigo-50/50">
+                                    <input type="checkbox" class="mt-1 w-5 h-5 text-brand-DEFAULT rounded border-slate-300 focus:ring-brand-DEFAULT" checked>
+                                    <div>
+                                        <p class="font-bold text-slate-800 text-sm">常規 / 活動教案設計</p>
+                                        <p class="text-xs text-slate-500 mt-1">結構化生成包含導入、過程、總結的教案</p>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-4 p-4 border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer transition-colors has-[:checked]:border-brand-DEFAULT has-[:checked]:bg-indigo-50/50">
+                                    <input type="checkbox" class="mt-1 w-5 h-5 text-brand-DEFAULT rounded border-slate-300 focus:ring-brand-DEFAULT">
+                                    <div>
+                                        <p class="font-bold text-slate-800 text-sm">表徵小人生成器</p>
+                                        <p class="text-xs text-slate-500 mt-1">一鍵生成課件插圖及視覺化圖表</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 分类 3 -->
+                        <div>
+                            <h4 class="font-bold text-slate-800 mb-4 border-b border-slate-100 pb-2">👥 班級管理與溝通</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <label class="flex items-start gap-4 p-4 border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer transition-colors has-[:checked]:border-brand-DEFAULT has-[:checked]:bg-indigo-50/50">
+                                    <input type="checkbox" class="mt-1 w-5 h-5 text-brand-DEFAULT rounded border-slate-300 focus:ring-brand-DEFAULT">
+                                    <div>
+                                        <p class="font-bold text-slate-800 text-sm">幼兒 / 學生觀察記錄</p>
+                                        <p class="text-xs text-slate-500 mt-1">根據零碎行為整理成專業檔案</p>
+                                    </div>
+                                </label>
+                                <label class="flex items-start gap-4 p-4 border border-slate-200 rounded-xl hover:bg-slate-50 cursor-pointer transition-colors has-[:checked]:border-brand-DEFAULT has-[:checked]:bg-indigo-50/50">
+                                    <input type="checkbox" class="mt-1 w-5 h-5 text-brand-DEFAULT rounded border-slate-300 focus:ring-brand-DEFAULT" checked>
+                                    <div>
+                                        <p class="font-bold text-slate-800 text-sm">教師 AI (虛擬助教)</p>
+                                        <p class="text-xs text-slate-500 mt-1">24小時解答學生基礎學科問題</p>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-10 flex justify-end gap-4 border-t border-slate-100 pt-6">
+                        <button onclick="switchTab('tab-dashboard')" class="px-6 py-2.5 rounded-xl font-medium text-slate-600 hover:bg-slate-100 transition-colors">取消</button>
+                        <button class="px-8 py-2.5 bg-primary-600 text-white rounded-xl font-bold shadow-md shadow-primary-200 hover:bg-primary-700 hover:-translate-y-0.5 transition-all">保存配置</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. 视图：权限与内容管理 (My IP Content) -->
+            <div id="tab-content" class="view-section hidden space-y-6 fade-in teacher-only">
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h3 class="text-2xl font-bold text-slate-800">我的教學 IP 庫</h3>
+                        <p class="text-slate-500 text-sm mt-1">管理您上傳的課件與影片，設置觀看權限。</p>
+                    </div>
+                    <button class="px-4 py-2 bg-slate-800 text-white rounded-xl text-sm font-medium shadow-md hover:bg-slate-900 transition-colors">
+                        <i class="fa-solid fa-plus mr-2"></i> 發佈新內容
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-[2rem] shadow-soft border border-slate-100 p-6">
+                    <!-- 内容项 1 -->
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between p-4 border border-slate-100 rounded-2xl mb-4 hover:border-blue-200 transition-colors">
+                        <div class="flex gap-4">
+                            <div class="w-24 h-16 bg-slate-100 rounded-xl overflow-hidden shrink-0 relative">
+                                <img src="https://images.unsplash.com/photo-1610484826967-09c5720778c7?auto=format&fit=crop&q=80&w=150" class="w-full h-full object-cover opacity-80" alt="thumbnail">
+                                <div class="absolute inset-0 flex items-center justify-center text-white"><i class="fa-solid fa-play bg-black/50 p-1.5 rounded-full text-[10px]"></i></div>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-800">中四物理：牛頓定律生活應用</h4>
+                                <div class="flex items-center gap-3 text-xs text-slate-500 mt-1">
+                                    <span><i class="fa-solid fa-eye text-slate-300 mr-1"></i> 1,204</span>
+                                    <span><i class="fa-solid fa-thumbs-up text-slate-300 mr-1"></i> 98%</span>
+                                    <span class="text-green-600 bg-green-50 px-1.5 rounded">完播率 75%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4 md:mt-0 flex items-center gap-4 border-t md:border-t-0 border-slate-100 pt-4 md:pt-0 w-full md:w-auto">
+                            <div class="flex flex-col items-end">
+                                <span class="text-xs text-slate-400 font-medium mb-1">公開權限 (家長/學生可見)</span>
+                                <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+                                    <input type="checkbox" name="toggle" id="toggle1" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer" checked/>
+                                    <label for="toggle1" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                                </div>
+                            </div>
+                            <button class="text-slate-400 hover:text-brand-DEFAULT"><i class="fa-solid fa-ellipsis-vertical px-2"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- 内容项 2 -->
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between p-4 border border-slate-100 rounded-2xl hover:border-blue-200 transition-colors">
+                        <div class="flex gap-4">
+                            <div class="w-24 h-16 bg-slate-100 rounded-xl flex items-center justify-center shrink-0">
+                                <i class="fa-solid fa-file-pdf text-2xl text-rose-400"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-slate-800">核心素養教案：可持續發展</h4>
+                                <div class="flex items-center gap-3 text-xs text-slate-500 mt-1">
+                                    <span><i class="fa-solid fa-download text-slate-300 mr-1"></i> 45</span>
+                                    <span><i class="fa-solid fa-star text-amber-400 mr-1"></i> 4.9</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4 md:mt-0 flex items-center gap-4 border-t md:border-t-0 border-slate-100 pt-4 md:pt-0 w-full md:w-auto">
+                            <div class="flex flex-col items-end">
+                                <span class="text-xs text-amber-500 font-bold mb-1"><i class="fa-solid fa-lock mr-1"></i> 僅同行/校長可見</span>
+                                <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+                                    <input type="checkbox" name="toggle" id="toggle2" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                                    <label for="toggle2" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                                </div>
+                            </div>
+                            <button class="text-slate-400 hover:text-brand-DEFAULT"><i class="fa-solid fa-ellipsis-vertical px-2"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        // ================= 状态管理 =================
+        let currentRole = 'teacher'; // 'teacher', 'principal', 'parent'
+        let currentTab = 'tab-dashboard';
+
+        // 导航菜单配置
+        const navItems = [
+            { id: 'tab-dashboard', icon: 'fa-solid fa-chart-line', label: '數據大堂', roles: ['teacher', 'principal', 'parent'] },
+            { id: 'tab-content', icon: 'fa-solid fa-photo-film', label: '我的教學 IP', roles: ['teacher'] },
+            { id: 'tab-vip', icon: 'fa-solid fa-microchip', label: 'AI 積分兌換', roles: ['teacher'] },
+            { id: 'tab-customize', icon: 'fa-solid fa-sliders', label: '定制專屬 AI', roles: ['teacher'] },
+            { id: 'tab-school', icon: 'fa-solid fa-building-columns', label: '全校 IP 資源', roles: ['principal'] },
+            { id: 'tab-parents', icon: 'fa-solid fa-children', label: '家校精選資源', roles: ['parent'] }
+        ];
+
+        // ================= UI 渲染与切换逻辑 =================
+
+        // 渲染侧边栏导航
+        function renderNav() {
+            const navContainer = document.getElementById('nav-menu');
+            navContainer.innerHTML = '';
+            
+            navItems.forEach(item => {
+                // 根据角色权限过滤菜单
+                if (item.roles.includes(currentRole)) {
+                    const isActive = currentTab === item.id;
+                    const btn = document.createElement('button');
+                    btn.onclick = () => switchTab(item.id);
+                    btn.className = `w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all font-medium text-sm ${
+                        isActive 
+                        ? 'bg-blue-50 text-primary-600 font-bold shadow-sm' 
+                        : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'
+                    }`;
+                    btn.innerHTML = `<i class="${item.icon} w-5 text-center ${isActive ? 'text-primary-500' : 'text-slate-400'}"></i> ${item.label}`;
+                    navContainer.appendChild(btn);
+                }
+            });
+        }
+
+        // 切换视图 (Tab)
+        function switchTab(tabId) {
+            // 如果试图访问无权限的tab，重定向到dashboard
+            const targetItem = navItems.find(i => i.id === tabId);
+            if (!targetItem || !targetItem.roles.includes(currentRole)) {
+                tabId = 'tab-dashboard';
+            }
+
+            currentTab = tabId;
+            renderNav();
+
+            // 更新 Header 标题
+            const currentItem = navItems.find(i => i.id === tabId);
+            document.getElementById('header-title').innerText = currentItem ? currentItem.label : 'EduIP';
+
+            // 隐藏所有视图，显示目标视图
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+            
+            // 滚动到顶部
+            document.getElementById('main-scroll-area').scrollTop = 0;
+        }
+
+        // 角色切换核心逻辑 (RBAC 演示)
+        function switchRole(role) {
+            currentRole = role;
+            
+            // 1. 更新欢迎语和头像
+            const greeting = document.getElementById('dash-greeting');
+            const subtitle = document.getElementById('dash-subtitle');
+            const avatar = document.getElementById('user-avatar');
+            
+            if (role === 'teacher') {
+                greeting.innerText = '早晨，陳Sir！';
+                subtitle.innerText = '這裡是您的個人教育 IP 影響力數據總覽。';
+                avatar.src = 'https://api.dicebear.com/7.x/notionists/svg?seed=Felix&backgroundColor=e2e8f0';
+            } else if (role === 'principal') {
+                greeting.innerText = '校長，您好！';
+                subtitle.innerText = '您正在預覽陳Sir的教學 IP 檔案。身為校長，您可以查看所有受保護的教案。';
+                avatar.src = 'https://api.dicebear.com/7.x/notionists/svg?seed=Aneka&backgroundColor=fef08a';
+            } else if (role === 'parent') {
+                greeting.innerText = '家長您好！';
+                subtitle.innerText = '歡迎來到 EduIP 平台。您可以瀏覽老師公開的教學影片，陪伴孩子學習。';
+                avatar.src = 'https://api.dicebear.com/7.x/notionists/svg?seed=Jude&backgroundColor=a7f3d0';
+            }
+
+            // 2. CSS 类名显隐控制 (控制页面上的特定元素)
+            // teacher-only: 只有老师可见 (如上传按钮、积分、AI工具)
+            document.querySelectorAll('.teacher-only').forEach(el => {
+                el.style.display = role === 'teacher' ? '' : 'none';
+            });
+            // non-teacher-only: 校长或家长可见 (如搜索提示区)
+            document.querySelectorAll('.non-teacher-only').forEach(el => {
+                el.style.display = role !== 'teacher' ? 'flex' : 'none';
+            });
+            // teacher-principal-only: 老师和校长可见 (如详细数据)
+            document.querySelectorAll('.teacher-principal-only').forEach(el => {
+                el.style.display = (role === 'teacher' || role === 'principal') ? '' : 'none';
+            });
+            // parent-hidden: 家长不可见 (如预览受保护的PDF按钮)
+            document.querySelectorAll('.parent-hidden').forEach(el => {
+                el.style.display = role === 'parent' ? 'none' : '';
+            });
+            // parent-only: 仅家长可见 (如无权限提示)
+            document.querySelectorAll('.parent-only').forEach(el => {
+                el.style.display = role === 'parent' ? 'block' : 'none';
+            });
+
+            // 3. 重置并渲染导航，强制回到首页
+            switchTab('tab-dashboard');
+        }
+
+        // 初始化
+        window.onload = () => {
+            switchRole('teacher'); // 默认进入教师视角
+        };
+    </script>
+</body>
+</html>

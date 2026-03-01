@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教師 IP 智能工作檯 / Teacher IP Workspace</title>
+    <!-- Tailwind CSS with Typography plugin for Markdown styling -->
+    <script src="https://cdn.tailwindcss.com?plugins=typography"></script>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Marked.js for Markdown parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(0,0,0,0.05)',
+                        'float': '0 20px 40px -15px rgba(0,0,0,0.1)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+HK:wght@300;400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans HK', sans-serif;
+            background-color: #f8fafc;
+            background-image: radial-gradient(at 0% 0%, hsla(210, 100%, 95%, 1) 0px, transparent 50%),
+                              radial-gradient(at 100% 100%, hsla(250, 100%, 95%, 1) 0px, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .fade-in { animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 优化 Markdown 渲染效果 */
+        .prose p { margin-top: 0.75em; margin-bottom: 0.75em; line-height: 1.8; }
+        .prose strong { color: #1e293b; font-weight: 700; }
+        .prose ul, .prose ol { margin-top: 0.5em; margin-bottom: 0.5em; padding-left: 1.25em; }
+        .prose li { margin-top: 0.25em; margin-bottom: 0.25em; line-height: 1.6; }
+
+        /* 等待动画 */
+        .dot-flashing {
+            position: relative; width: 6px; height: 6px; border-radius: 5px;
+            background-color: #64748b; color: #64748b;
+            animation: dot-flashing 1s infinite linear alternate; animation-delay: 0.5s;
+        }
+        .dot-flashing::before, .dot-flashing::after {
+            content: ''; display: inline-block; position: absolute; top: 0;
+        }
+        .dot-flashing::before {
+            left: -10px; width: 6px; height: 6px; border-radius: 5px;
+            background-color: #64748b; color: #64748b;
+            animation: dot-flashing 1s infinite alternate; animation-delay: 0s;
+        }
+        .dot-flashing::after {
+            left: 10px; width: 6px; height: 6px; border-radius: 5px;
+            background-color: #64748b; color: #64748b;
+            animation: dot-flashing 1s infinite alternate; animation-delay: 1s;
+        }
+        @keyframes dot-flashing {
+            0% { background-color: #cbd5e1; }
+            50%, 100% { background-color: #64748b; }
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800">
+
+    <!-- ========== 主页视图 ========== -->
+    <div id="home-view" class="max-w-5xl mx-auto p-6 md:p-10 transition-all duration-300">
+        <!-- 头部 -->
+        <header class="mb-12 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 fade-in">
+            <div>
+                <h1 id="ui-title" class="text-3xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-blue-700 to-indigo-600 pb-1">
+                    教師 IP 智能工作檯
+                </h1>
+                <p id="ui-subtitle" class="text-base text-slate-500 mt-2 font-medium">為香港教育工作者打造的專屬 AI 助理</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <!-- 语言切换器 -->
+                <select id="lang-selector" onchange="changeLanguage(this.value)" class="bg-white/80 backdrop-blur-sm border border-slate-200 text-sm rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 block py-2 px-3 outline-none cursor-pointer shadow-sm text-slate-700 font-medium transition-all">
+                    <option value="zh-HK" selected>繁體中文 (香港)</option>
+                    <option value="en">English</option>
+                </select>
+                <div class="h-10 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold shadow-md shadow-blue-200">
+                    <i class="fa-solid fa-crown mr-2 text-yellow-300 text-xs"></i> VIP
+                </div>
+            </div>
+        </header>
+
+        <!-- 分类导航 -->
+        <div id="tabs-container" class="mb-8 flex overflow-x-auto hide-scrollbar space-x-3 pb-3 fade-in">
+            <!-- 标签由 JS 动态生成 -->
+        </div>
+
+        <!-- 功能卡片网格 -->
+        <main>
+            <h2 id="category-title" class="text-2xl font-bold mb-6 text-slate-800 flex items-center fade-in">
+                <!-- 标题由 JS 动态生成 -->
+            </h2>
+            <div id="cards-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 fade-in">
+                <!-- 卡片由 JS 动态生成 -->
+            </div>
+        </main>
+    </div>
+
+    <!-- ========== AI 工作区视图 (默认隐藏) ========== -->
+    <div id="workspace-view" class="hidden flex-col h-screen max-w-5xl mx-auto bg-white/60 backdrop-blur-xl shadow-2xl relative border-x border-slate-100">
+        <!-- 工作区头部 -->
+        <div class="flex items-center justify-between p-5 border-b border-slate-200/60 bg-white/80 z-10 sticky top-0">
+            <button onclick="window.location.href='/'" class="text-slate-500 hover:text-blue-600 transition-colors flex items-center px-3 py-2 rounded-xl hover:bg-blue-50 font-medium">
+                <i class="fa-solid fa-arrow-left mr-2"></i> <span id="ui-back">返回工作檯</span>
+            </button>
+            <div class="font-bold text-slate-800 flex items-center gap-3 text-lg">
+                <span id="workspace-icon" class="w-10 h-10 rounded-2xl flex items-center justify-center shadow-sm"></span>
+                <span id="workspace-title">功能名稱</span>
+            </div>
+            <div class="w-28"></div> <!-- 占位保持居中对齐 -->
+        </div>
+
+        <!-- 聊天/展示区域 -->
+        <div id="chat-container" class="flex-1 overflow-y-auto p-6 md:p-10 space-y-8 scroll-smooth pb-40">
+            <!-- 欢迎消息区块 -->
+            <div class="flex gap-5 fade-in max-w-4xl mx-auto" id="welcome-message-block">
+                <div id="workspace-bot-avatar" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-100 to-indigo-50 flex items-center justify-center text-blue-600 shrink-0 shadow-sm border border-blue-100">
+                    <i class="fa-solid fa-robot text-xl"></i>
+                </div>
+                <div class="bg-white p-5 rounded-3xl rounded-tl-sm shadow-soft border border-slate-100/50">
+                    <p id="workspace-welcome" class="text-slate-700 leading-loose text-base"></p>
+                </div>
+            </div>
+            <!-- 动态消息会添加在这里 -->
+        </div>
+
+        <!-- 输入区域 (悬浮式设计) -->
+        <div class="absolute bottom-0 left-0 right-0 p-6 bg-gradient-to-t from-white via-white to-transparent">
+            <div class="max-w-4xl mx-auto relative flex items-end gap-3 bg-white p-2 rounded-3xl shadow-float border border-slate-200/60 transition-all focus-within:shadow-xl focus-within:border-blue-300">
+                <textarea id="chat-input" rows="1" class="w-full bg-transparent border-none py-3 px-5 focus:outline-none focus:ring-0 resize-none hide-scrollbar text-base text-slate-700 leading-relaxed max-h-48" placeholder="輸入您的具體需求..." oninput="autoResize(this)"></textarea>
+                <button onclick="sendMessage()" id="send-btn" class="bg-blue-600 text-white rounded-2xl w-14 h-14 flex items-center justify-center hover:bg-blue-700 hover:scale-105 transition-all shadow-md shrink-0 mb-1 mr-1">
+                    <i class="fa-solid fa-paper-plane text-lg"></i>
+                </button>
+            </div>
+            <p id="ui-disclaimer" class="text-center text-xs text-slate-400 mt-4 font-medium tracking-wide">AI 可能會產生誤導性資訊，請核對生成的結果。</p>
+        </div>
+    </div>
+
+    <script>
+        // ================= 数据配置 & API =================
+        const DEEPSEEK_API_KEY = 'sk-2f1a73085dec466182b09a22bcb5b9ab';
+        
+        let currentLang = 'zh-HK'; // 默认语言: 繁体中文 (香港)
+
+        // UI 静态文本字典
+        const uiStrings = {
+            'zh-HK': {
+                title: '教師 IP 智能工作檯',
+                subtitle: '為香港教育工作者打造的專屬 AI 助理',
+                back: '返回工作檯',
+                placeholder: '請在此輸入您的具體需求...',
+                disclaimer: 'AI 系統可能會產生不準確的資訊，使用前請謹慎核對內容。',
+                errorMsg: '⚠️ 抱歉，系統請求出錯，請檢查網絡連線或 API Key。'
+            },
+            'en': {
+                title: 'Teacher IP Workspace',
+                subtitle: 'Exclusive AI Assistant for Hong Kong Educators',
+                back: 'Back to Desk',
+                placeholder: 'Enter your specific request here...',
+                disclaimer: 'AI can make mistakes. Consider verifying important information.',
+                errorMsg: '⚠️ Sorry, an error occurred. Please check your network connection or API Key.'
+            }
+        };
+
+        // 针对香港优化的提示词与分类字典
+        const categories = {
+            hot: {
+                title: { 'zh-HK': '熱門推薦', 'en': 'Hot Picks' },
+                items: [
+                    { 
+                        name: { 'zh-HK': 'DeepSeek 深度思考', 'en': 'DeepSeek Deep Think' }, 
+                        icon: 'fa-solid fa-brain', color: 'text-indigo-600', bg: 'bg-indigo-100', brand: true, 
+                        prompt: { 
+                            'zh-HK': '你是 DeepSeek，一個具備深度思考能力的 AI 助手。請一步步嚴謹地分析用戶的問題，並給出極其詳盡、有邏輯深度的解答。請確保使用符合香港語境的繁體中文及本地慣用語回覆。', 
+                            'en': 'You are DeepSeek, a deep-thinking AI assistant. Analyze the user\'s problem rigorously step by step, and provide an extremely detailed and logically deep answer. Please reply in English.' 
+                        }, 
+                        welcome: { 
+                            'zh-HK': '老師您好！我是 DeepSeek 深度思考引擎。無論是複雜的教育學術難題，還是學校行政流程優化，請將問題交給我。', 
+                            'en': 'Hello! I am the DeepSeek Deep Think Engine. Please enter the complex problem or academic challenge you want to explore.' 
+                        } 
+                    },
+                    { 
+                        name: { 'zh-HK': '教學設計 (教案)', 'en': 'Lesson Plan Design' }, 
+                        icon: 'fa-solid fa-pen-ruler', color: 'text-rose-500', bg: 'bg-rose-100', 
+                        prompt: { 
+                            'zh-HK': '你是一位擁有20年教學經驗的香港資深科主任。請根據教育局課程指引，設計一份結構清晰的專業教案，需包含：學習目標、教學重難點、教學流程（引發動機、知識建構、鞏固活動）、評估方法及板書設計。請使用香港教育界的專業術語（如：觀課、評估、小組討論等）並用繁體中文回覆。', 
+                            'en': 'You are a master teacher with 20 years of experience in Hong Kong. Design a structured professional lesson plan based on EDB guidelines. Please reply in English.' 
+                        }, 
+                        welcome: { 
+                            'zh-HK': '老師好！我是您的教學設計助理。請告訴我您即將教授的科目、課題和年級（例如：中四物理《牛頓第一定律》或 小五常識《香港的發展》）。', 
+                            'en': 'Hello teacher! I\'m your lesson plan assistant. Please tell me the subject, topic, and form/grade (e.g., Form 4 Physics "Newton\'s First Law").' 
+                        } 
+                    },
+                    { 
+                        name: { 'zh-HK': '家長面談紀錄', 'en': 'Parent Meeting Record' }, 
+                        icon: 'fa-solid fa-comments', color: 'text-amber-500', bg: 'bg-amber-100', 
+                        prompt: { 
+                            'zh-HK': '你是一位經驗豐富的香港班主任。請根據老師提供的零碎對話要點，整理成一份語氣得體、專業客觀的《家長面談紀錄表》，以便存檔於學校系統。請用繁體中文回覆。', 
+                            'en': 'You are an experienced class teacher. Organize fragmented notes into a professional and objective Parent Meeting Record suitable for school filing. Please reply in English.' 
+                        }, 
+                        welcome: { 
+                            'zh-HK': '剛完成家長日或電話家訪嗎？請提供幾個溝通重點（例如：小明近期欠交功課、家長表示工作忙碌等），我為您整理成正式的書面紀錄。', 
+                            'en': 'Finished a parent meeting? Provide the key points discussed, and I will generate a formal record for your school system.' 
+                        } 
+                    },
+                    { 
+                        name: { 'zh-HK': '中文寫作批改', 'en': 'Chinese Writing Check' }, 
+                        icon: 'fa-solid fa-feather-pointed', color: 'text-red-500', bg: 'bg-red-100', 
+                        prompt: { 
+                            'zh-HK': '你是一位嚴格且富有啟發性的香港資深中文科老師。請根據香港中學文憑試(HKDSE)或呈分試的寫作評分準則，詳細批改學生的文章。請指出內容、表達、結構上的優缺點，並給出具體的潤飾建議與總評。請用繁體中文回覆。', 
+                            'en': 'You are a strict and inspiring Chinese language teacher. Grade the student\'s essay based on HKDSE or internal exam standards. Please reply in English.' 
+                        }, 
+                        welcome: { 
+                            'zh-HK': '請將學生的作文內容貼上至此。如果能附上學生的年級（如：中三）和寫作題目，我的批改和給分建議會更精準喔！', 
+                            'en': 'Please paste the student\'s essay here. It will be more accurate if you include the form/grade and essay topic.' 
+                        } 
+                    },
+                    { 
+                        name: { 'zh-HK': '表揚/關懷生成器', 'en': 'Praise Generator' }, 
+                        icon: 'fa-solid fa-heart-circle-check', color: 'text-pink-500', bg: 'bg-pink-100', 
+                        prompt: { 
+                            'zh-HK': '你是一位重視全人教育、擅長家校合作的老師。請根據學生表現，生成一段走心、具體、有感染力的表揚或關懷短訊。這段文字將會透過 WhatsApp 發送給家長，請保持語氣親切專業，並使用香港用語。', 
+                            'en': 'You are a teacher excellent at home-school cooperation. Generate a heartfelt, specific WhatsApp message for parents to praise a student. Please reply in English.' 
+                        }, 
+                        welcome: { 
+                            'zh-HK': '想在 WhatsApp 家長群組或私訊中稱讚學生嗎？告訴我他/她的名字及好表現，我來為您草擬一段溫暖的短訊！', 
+                            'en': 'Want to praise a student in a WhatsApp message to parents? Tell me the details, and I will draft a warm message for you!' 
+                        } 
+                    }
+                ]
+            },
+            teaching: {
+                title: { 'zh-HK': 'AI 教學支援', 'en': 'AI Teaching Support' },
+                items: [
+                    { 
+                        name: { 'zh-HK': '主題單元教學', 'en': 'Thematic Unit Design' }, 
+                        icon: 'fa-solid fa-layer-group', color: 'text-emerald-500', bg: 'bg-emerald-100', 
+                        prompt: { 'zh-HK': '你是一位課程發展主任。請根據香港課程指引，設計一個跨學科或主題式單元教學架構。請用繁體中文回覆。', 'en': 'You are a Curriculum Development Officer. Design a thematic unit teaching structure. Please reply in English.' }, 
+                        welcome: { 'zh-HK': '請告訴我您的單元主題（例如：可持續發展、中華文化）和預計節數，我為您規劃完整的進階教學任務。', 'en': 'Tell me your thematic unit topic and total periods, and I will plan the teaching sequence.' } 
+                    },
+                    { 
+                        name: { 'zh-HK': '英文默書批改', 'en': 'English Dictation Check' }, 
+                        icon: 'fa-solid fa-spell-check', color: 'text-green-600', bg: 'bg-green-100', 
+                        prompt: { 'zh-HK': '你是一位細心的英文科老師。請核對學生的默書文本與標準答案，找出所有串字(spelling)和文法(grammar)錯誤，並列出錯處清單。請用繁體中文及英文混合回覆。', 'en': 'You are a careful English teacher. Find spelling and grammar errors in the student\'s dictation. Please reply in English.' }, 
+                        welcome: { 'zh-HK': '請先貼上標準答案，再貼上學生的默書內容，我會立刻為您圈出錯處！', 'en': 'Please paste the correct text first, then the student\'s dictation text, and I\'ll grade it instantly!' } 
+                    },
+                    { 
+                        name: { 'zh-HK': '簡報轉教案', 'en': 'PPT to Lesson Plan' }, 
+                        icon: 'fa-solid fa-file-powerpoint', color: 'text-orange-500', bg: 'bg-orange-100', 
+                        prompt: { 'zh-HK': '請將用戶輸入的簡報(PPT)大綱文字，擴充為一份詳細的講課教案及教師逐字稿。請用繁體中文回覆。', 'en': 'Expand the user\'s PPT outline into a detailed lesson plan and teacher script. Please reply in English.' }, 
+                        welcome: { 'zh-HK': '只需將您 PPT 上的點列式大綱貼上來，我會幫您擴寫成包含「教師提問」及「預期學生回答」的詳細教案。', 'en': 'Paste your PPT bullet points, and I will expand them into a detailed lesson plan with a teaching script.' } 
+                    },
+                    { 
+                        name: { 'zh-HK': '全人教育教案', 'en': 'Values Education Plan' }, 
+                        icon: 'fa-solid fa-seedling', color: 'text-teal-600', bg: 'bg-teal-100', 
+                        prompt: { 'zh-HK': '你是一位推廣全人發展與價值觀教育的專家。請設計一份能融入德育及公民教育元素的專屬教案。請用繁體中文回覆。', 'en': 'You are an expert in Values Education. Design a lesson plan that incorporates moral and civic education elements. Please reply in English.' }, 
+                        welcome: { 'zh-HK': '無論是班主任課、週會還是常規課堂，告訴我您的主題，我為您注入「價值觀教育」的靈魂。', 'en': 'Tell me the topic, and I will customize a values education lesson plan for you.' } 
+                    }
+                ]
+            },
+            assistant: {
+                title: { 'zh-HK': '教務與行政助手', 'en': 'Admin Assistant' },
+                items: [
+                    { 
+                        name: { 'zh-HK': '成績數據分析', 'en': 'Data Analysis' }, 
+                        icon: 'fa-solid fa-chart-line', color: 'text-blue-500', bg: 'bg-blue-100', 
+                        prompt: { 'zh-HK': '你是一位數據分析師兼科主任。請根據統測或考試數據，生成一份專業的成績分析報告（包含表現強弱項、歸因分析和教學跟進建議）。請用繁體中文回覆。', 'en': 'Generate a professional academic performance analysis report based on exam data. Please reply in English.' }, 
+                        welcome: { 'zh-HK': '請提供測考的平均分、合格率，以及您留意到學生在各卷別（如：閱讀、寫作）的普遍表現。', 'en': 'Provide average scores, passing rates, and common student performance observations.' } 
+                    },
+                    { 
+                        name: { 'zh-HK': '學校社交媒體帖文', 'en': 'School Social Media' }, 
+                        icon: 'fa-brands fa-instagram', color: 'text-fuchsia-500', bg: 'bg-fuchsia-100', 
+                        prompt: { 'zh-HK': '你是一位學校公關與新媒體小編。請根據活動資訊，撰寫一篇適合發佈在學校 Facebook 或 Instagram 的帖文。語氣需正面、活潑，並包含適當的 Emoji 及 Hashtags。請用繁體中文回覆。', 'en': 'Write a lively and engaging social media post (FB/IG) for a school activity with emojis and hashtags. Please reply in English.' }, 
+                        welcome: { 'zh-HK': '學校剛舉辦了陸運會還是學術週？提供幾個重點，我來幫您寫一篇吸睛的 FB / IG 帖文草稿！', 'en': 'What activity did the school hold recently? Provide key details, and I will write an engaging FB/IG post draft!' } 
+                    },
+                    { 
+                        name: { 'zh-HK': '工作計劃擬定', 'en': 'Work Plan' }, 
+                        icon: 'fa-solid fa-list-check', color: 'text-purple-500', bg: 'bg-purple-100', 
+                        prompt: { 'zh-HK': '你是一位高效的學校行政專家。請幫助教師制定條理清晰、目標明確（如：SMART 原則）的學期工作計劃或科組活動計劃。請用繁體中文回覆。', 'en': 'You are a school administration expert. Help teachers create clear, SMART goal-oriented work plans. Please reply in English.' }, 
+                        welcome: { 'zh-HK': '需要擬定新學年的科組計劃還是學會活動計劃？請告訴我您的主要目標。', 'en': 'Need a panel plan or club activity plan? Tell me your main goals.' } 
+                    },
+                    { 
+                        name: { 'zh-HK': '演講稿/致辭', 'en': 'Speech Draft' }, 
+                        icon: 'fa-solid fa-microphone', color: 'text-yellow-600', bg: 'bg-yellow-100', 
+                        prompt: { 'zh-HK': '你是一位出色的撰稿人。請根據活動背景，生成一篇情感真摯、大方得體的教師/校長致辭稿。請用繁體中文回覆。', 'en': 'You are a great speechwriter. Generate an elegant and sincere speech draft for a teacher or principal. Please reply in English.' }, 
+                        welcome: { 'zh-HK': '是早會分享、畢業禮致辭還是家長晚會？請告訴我演講對象、主題和預計時長。', 'en': 'Is it for a morning assembly or graduation ceremony? Tell me the audience, topic, and duration.' } 
+                    }
+                ]
+            }
+        };
+
+        // ================= 状态管理 =================
+        let activeTab = 'hot';
+        let currentTool = null;
+        let chatHistory = [];
+        let isGenerating = false;
+
+        // ================= 语言切换核心逻辑 =================
+        function changeLanguage(lang) {
+            currentLang = lang;
+            
+            // 更新静态 UI
+            document.getElementById('ui-title').innerText = uiStrings[lang].title;
+            document.getElementById('ui-subtitle').innerText = uiStrings[lang].subtitle;
+            document.getElementById('ui-back').innerText = uiStrings[lang].back;
+            document.getElementById('chat-input').placeholder = uiStrings[lang].placeholder;
+            document.getElementById('ui-disclaimer').innerText = uiStrings[lang].disclaimer;
+            document.documentElement.lang = lang === 'en' ? 'en' : 'zh-HK';
+
+            renderTabs();
+            renderCards();
+
+            if (currentTool) {
+                document.getElementById('workspace-title').innerText = currentTool.name[currentLang];
+                if (chatHistory.length <= 1) {
+                    document.getElementById('workspace-welcome').innerText = currentTool.welcome[currentLang];
+                    if(chatHistory.length === 1 && chatHistory[0].role === 'system') {
+                        chatHistory[0].content = currentTool.prompt[currentLang];
+                    }
+                }
+            }
+        }
+
+        // ================= UI 渲染逻辑 =================
+        
+        function renderTabs() {
+            const container = document.getElementById('tabs-container');
+            container.innerHTML = '';
+            
+            Object.keys(categories).forEach(key => {
+                const category = categories[key];
+                const btn = document.createElement('button');
+                const isActive = activeTab === key;
+                
+                btn.className = `px-6 py-2.5 rounded-2xl whitespace-nowrap font-bold transition-all duration-300 ${
+                    isActive ? 'bg-slate-800 text-white shadow-lg shadow-slate-300/50 transform -translate-y-0.5' : 'bg-white text-slate-500 hover:bg-slate-50 hover:text-slate-700 shadow-sm border border-slate-200/60'
+                }`;
+                btn.innerText = category.title[currentLang];
+                btn.onclick = () => {
+                    activeTab = key;
+                    renderTabs();
+                    renderCards();
+                };
+                container.appendChild(btn);
+            });
+        }
+
+        function renderCards() {
+            const titleEl = document.getElementById('category-title');
+            const container = document.getElementById('cards-container');
+            
+            titleEl.innerText = categories[activeTab].title[currentLang];
+            container.innerHTML = '';
+            
+            categories[activeTab].items.forEach((item, index) => {
+                const card = document.createElement('div');
+                // 优化了卡片的边距和圆角，看起来更加有呼吸感
+                card.className = "group bg-white rounded-[2rem] p-6 shadow-sm border border-slate-100 hover:shadow-float hover:border-blue-100 transition-all duration-300 cursor-pointer flex flex-col gap-4 relative overflow-hidden";
+                card.style.animationDelay = `${index * 50}ms`; // 错开动画时间
+                card.onclick = () => openWorkspace(item);
+                
+                card.innerHTML = `
+                    <div class="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${item.bg} group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
+                        <i class="${item.icon} text-2xl ${item.color}"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-base leading-snug tracking-wide ${item.brand ? 'text-indigo-700' : 'text-slate-800'}">
+                            ${item.name[currentLang]}
+                        </h3>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // ================= 工作区与对话逻辑 =================
+
+        function openWorkspace(tool) {
+            currentTool = tool;
+            chatHistory = [];
+            
+            document.getElementById('home-view').classList.add('hidden');
+            const workspace = document.getElementById('workspace-view');
+            workspace.classList.remove('hidden');
+            workspace.classList.add('flex');
+            
+            document.getElementById('workspace-title').innerText = tool.name[currentLang];
+            const iconEl = document.getElementById('workspace-icon');
+            iconEl.className = `w-10 h-10 rounded-2xl flex items-center justify-center text-lg ${tool.bg}`;
+            iconEl.innerHTML = `<i class="${tool.icon} ${tool.color}"></i>`;
+            
+            const chatContainer = document.getElementById('chat-container');
+            chatContainer.innerHTML = `
+                <div class="flex gap-5 fade-in max-w-4xl mx-auto" id="welcome-message-block">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-100 to-indigo-50 flex items-center justify-center text-blue-600 shrink-0 shadow-sm border border-blue-100">
+                        <i class="fa-solid fa-robot text-xl"></i>
+                    </div>
+                    <div class="bg-white p-5 rounded-3xl rounded-tl-sm shadow-soft border border-slate-100/50">
+                        <p id="workspace-welcome" class="text-slate-700 leading-loose text-base">${tool.welcome[currentLang]}</p>
+                    </div>
+                </div>
+            `;
+
+            chatHistory.push({
+                role: "system",
+                content: tool.prompt[currentLang]
+            });
+
+            const input = document.getElementById('chat-input');
+            input.value = '';
+            input.style.height = 'auto';
+            input.focus();
+        }
+
+        function closeWorkspace() {
+            document.getElementById('workspace-view').classList.add('hidden');
+            document.getElementById('workspace-view').classList.remove('flex');
+            document.getElementById('home-view').classList.remove('hidden');
+            currentTool = null;
+        }
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = (textarea.scrollHeight < 200 ? textarea.scrollHeight : 200) + 'px';
+        }
+
+        document.getElementById('chat-input').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        function appendMessageToUI(content, isUser) {
+            const chatContainer = document.getElementById('chat-container');
+            const msgDiv = document.createElement('div');
+            // 增加 max-w-4xl 保持内容区居中且宽度适宜
+            msgDiv.className = `flex gap-5 fade-in max-w-4xl mx-auto w-full ${isUser ? 'flex-row-reverse' : ''}`;
+            
+            const avatarHtml = isUser 
+                ? `<div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white shrink-0 shadow-md"><i class="fa-solid fa-user text-xl"></i></div>`
+                : `<div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-100 to-indigo-50 flex items-center justify-center text-blue-600 shrink-0 shadow-sm border border-blue-100"><i class="${currentTool.icon} text-xl"></i></div>`;
+            
+            // 气泡设计更具呼吸感：宽内边距，大圆角
+            const bgClass = isUser 
+                ? 'bg-blue-600 text-white rounded-[2rem] rounded-tr-sm shadow-md' 
+                : 'bg-white text-slate-800 rounded-[2rem] rounded-tl-sm shadow-soft border border-slate-100/50';
+            
+            const parsedContent = isUser ? content.replace(/\n/g, '<br>') : marked.parse(content);
+            const contentClass = isUser ? 'text-base leading-relaxed' : 'prose prose-slate max-w-none text-base';
+
+            msgDiv.innerHTML = `
+                ${avatarHtml}
+                <div class="${bgClass} p-6 max-w-[80%] overflow-hidden">
+                    <div class="${contentClass}">${parsedContent}</div>
+                </div>
+            `;
+            
+            chatContainer.appendChild(msgDiv);
+            scrollToBottom(chatContainer);
+        }
+
+        function toggleLoading(show) {
+            const chatContainer = document.getElementById('chat-container');
+            if (show) {
+                const loadingDiv = document.createElement('div');
+                loadingDiv.id = 'loading-indicator';
+                loadingDiv.className = `flex gap-5 fade-in max-w-4xl mx-auto w-full`;
+                loadingDiv.innerHTML = `
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-100 to-indigo-50 flex items-center justify-center text-blue-600 shrink-0 shadow-sm border border-blue-100"><i class="${currentTool.icon} text-xl"></i></div>
+                    <div class="bg-white p-5 rounded-[2rem] rounded-tl-sm shadow-soft border border-slate-100/50 w-24 flex items-center justify-center h-[60px]">
+                        <div class="dot-flashing ml-3"></div>
+                    </div>
+                `;
+                chatContainer.appendChild(loadingDiv);
+                scrollToBottom(chatContainer);
+            } else {
+                const indicator = document.getElementById('loading-indicator');
+                if (indicator) indicator.remove();
+            }
+        }
+
+        function scrollToBottom(container) {
+            container.scrollTo({
+                top: container.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+
+        async function fetchDeepSeek(messages) {
+            try {
+                const response = await fetch('https://api.deepseek.com/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${DEEPSEEK_API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: 'deepseek-chat',
+                        messages: messages,
+                        temperature: 0.7,
+                        max_tokens: 2500
+                    })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || 'Network request failed');
+                }
+                
+                const data = await response.json();
+                return data.choices[0].message.content;
+            } catch (error) {
+                console.error("API Error:", error);
+                return uiStrings[currentLang].errorMsg;
+            }
+        }
+
+        async function sendMessage() {
+            if (isGenerating) return;
+            
+            const inputEl = document.getElementById('chat-input');
+            const text = inputEl.value.trim();
+            if (!text) return;
+            
+            inputEl.value = '';
+            inputEl.style.height = 'auto';
+            isGenerating = true;
+            document.getElementById('send-btn').classList.add('opacity-50', 'cursor-not-allowed');
+            
+            appendMessageToUI(text, true);
+            chatHistory.push({ role: "user", content: text });
+            
+            toggleLoading(true);
+            
+            const aiResponseText = await fetchDeepSeek(chatHistory);
+            
+            toggleLoading(false);
+            appendMessageToUI(aiResponseText, false);
+            chatHistory.push({ role: "assistant", content: aiResponseText });
+            
+            isGenerating = false;
+            document.getElementById('send-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+        }
+
+        window.onload = () => {
+            changeLanguage('zh-HK'); 
+        };
+    </script>
+</body>
+</html>
